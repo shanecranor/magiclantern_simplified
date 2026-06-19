@@ -14,6 +14,19 @@
 // just so I don't have to deal with the build system and
 // make linking optional
 
+#ifdef CONFIG_1300D
+// see patch_instruction_jump
+uint32_t *patch_jump_vector;
+const uint32_t patch_jump_size = 64 * 3;
+typedef struct
+{
+    uint32_t ins_trampoline; // trampoline instruction = LDR PC, [PC,#-4]
+    uint32_t new_func_addr;  // trampoline address
+    uint32_t rom_func_addr;  // for later identification
+} jump_vector;
+jump_vector *jump_vectors;
+#endif
+
 static char last_error[70];
 union function_hook_code function_hooks[MAX_FUNCTION_HOOKS];
 
@@ -386,7 +399,7 @@ int patch_hook_function(uintptr_t addr, uint32_t orig_instr,
     }
     
     union function_hook_code *hook = &function_hooks[slot];
-    
+#ifndef CONFIG_1300D
     /* check the jumps we are going to use */
     /* fixme: use long jumps? */
     if (!check_jump_range((uint32_t) &hook->reloc_insn, (uint32_t) addr + 4) ||
@@ -397,7 +410,7 @@ int patch_hook_function(uintptr_t addr, uint32_t orig_instr,
         err = E_PATCH_UNKNOWN_ERROR;
         goto end;
     }
-    
+#endif
     /* create the hook code */
     *hook = (union function_hook_code) { .code = {
         0xe92d5fff,     /* STMFD  SP!, {R0-R12,LR}  ; save all regs to stack */
@@ -425,6 +438,23 @@ int patch_hook_function(uintptr_t addr, uint32_t orig_instr,
     /* since we have modified some code in RAM, sync the caches */
     sync_caches();
     
+#ifdef CONFIG_1300D
+    /* Make the hooking code "jump_back" to use double jumping  */
+    // err = patch_instruction_jump(&hook->jump_back, addr + 4, 1, description);
+    err = patch_instruction_jump((uintptr_t)&hook->jump_back, addr + 4, 1, description);
+
+    if (err)
+    {
+        /* something went wrong? */
+        puts("Patching went wrong (1)");
+        memset(hook, 0, sizeof(union function_hook_code));
+        goto end;
+    }
+
+    // err = patch_instruction_jump(addr, hook, 1, description);
+    err = patch_instruction_jump(addr, (uintptr_t)hook, 1, description);
+
+#else
     /* patch the original instruction to jump to the hook code */
     struct patch patch =
     {
@@ -436,7 +466,7 @@ int patch_hook_function(uintptr_t addr, uint32_t orig_instr,
         .is_instruction = 1
     };
     err = apply_patches(&patch, 1);
-    
+    #endif
     if (err)
     {
         /* something went wrong? */
@@ -467,6 +497,28 @@ int _unpatch_memory(uintptr_t _addr)
             p = &(patches_global[i]);
             break;
         }
+#ifdef CONFIG_1300D
+        else
+        {
+            // int slot = -1;
+            for (int ii = 0; ii < COUNT(function_hooks); ii++)
+            {
+                if (function_hooks[ii].addr != 0)
+                {
+                    union function_hook_code *hook = &function_hooks[ii];
+                    // if (patches_global[i].addr == &hook->jump_back)
+                    if ((uintptr_t)patches_global[i].addr == (uintptr_t)&hook->jump_back)
+                    {
+                        _unpatch_memory((uint32_t)patches_global[i].addr);
+
+                        break;
+                    }
+                }
+            }
+            p = &(patches_global[i]);
+            break;
+        }
+#endif
     }
 
     if (p == NULL)
@@ -517,7 +569,19 @@ int _unpatch_memory(uintptr_t _addr)
             memset(&function_hooks[i], 0, sizeof(union function_hook_code));
         }
     }
-
+#ifdef CONFIG_1300D
+    // check is this patch was an double jump
+    for (uint32_t i = 0; i < patch_jump_size / sizeof(jump_vector); i++)
+    {
+        // if (jump_vectors[i].rom_func_addr == addr)
+        if (jump_vectors[i].rom_func_addr == (uintptr_t)addr)
+        {
+            jump_vectors[i].ins_trampoline = 0x0;
+            jump_vectors[i].new_func_addr = 0x0;
+            jump_vectors[i].rom_func_addr = 0x0;
+        }
+    }
+#endif
     if (IS_ROM_PTR(addr))
     {
         /* unlock and re-apply only the remaining patches */
@@ -543,4 +607,128 @@ end:
     return err;
 }
 
+#ifdef CONFIG_1300D
+
+#define JUMP_BL 0
+#define JUMP_B 1
+
+int patch_instruction_jump(
+    uintptr_t rom_func_addr,
+    uintptr_t new_func_addr,
+    uint32_t jump_type,
+    const char *description)
+{
+    uint32_t instr;
+    qprintf("[PATCH VERIFY]  jump_type=%d from=%x to=%x",
+            jump_type,
+            (uint32_t)rom_func_addr,
+            (uint32_t)new_func_addr);
+    qprintf("[JUMP] %s %08X -> %08X\n",
+            description,
+            (uint32_t)rom_func_addr,
+            (uint32_t)new_func_addr);
+    if (check_jump_range((uint32_t)rom_func_addr, new_func_addr))
+    {
+        DryosDebugMsg(0, 15, "[***] Use relative");
+        qprintf("[PATCH VERIFY] se relative");
+
+        if (jump_type == JUMP_B)
+            instr = B_INSTR((uint32_t)rom_func_addr, new_func_addr);
+        else
+            instr = BL_INSTR((uint32_t)rom_func_addr, new_func_addr);
+
+        struct patch p =
+            {
+                .addr = (uint8_t *)rom_func_addr,
+                .old_value = MEM(rom_func_addr),
+                .new_value = instr,
+                .size = 4,
+                .description = description,
+                .is_instruction = 1};
+        uint32_t now = MEM(rom_func_addr);
+        qprintf("[PATCH VERIFY] addr=%08X old=%08X new=%08X now=%08X\n",
+                (uint32_t)rom_func_addr,
+                new_func_addr,
+                instr,
+                now);
+
+        return apply_patch(&p);
+        _sync_caches();
+        _flush_i_cache();
+    }
+    else
+    {
+        DryosDebugMsg(0, 15, "[***] Use trampoline");
+        qprintf("[PATCH VERIFY] Use trampoline");
+        printf("patch trampoline\n");
+
+        // găsește slot liber în jump_vectors (rămâne logică custom, NU ML core)
+        uint32_t i;
+        for (i = 0; i < patch_jump_size / sizeof(jump_vector); i++)
+        {
+            if (jump_vectors[i].rom_func_addr == (uint32_t)rom_func_addr)
+                return E_PATCH_UNKNOWN_ERROR;
+        }
+
+        for (i = 0; i < patch_jump_size / sizeof(jump_vector); i++)
+        {
+            if (jump_vectors[i].ins_trampoline == 0x0)
+                break;
+        }
+
+        if (i == patch_jump_size / sizeof(jump_vector))
+            return E_PATCH_TOO_MANY_PATCHES;
+
+        uint32_t addr = (uint32_t)&jump_vectors[i].ins_trampoline;
+
+        printf("Info from %lx to %lx\n",
+               (uint32_t)rom_func_addr, addr);
+
+        DryosDebugMsg(0, 15,
+                      "[***] Info from %lx to %lx",
+                      (uint32_t)rom_func_addr, addr);
+
+        if (!check_jump_range((uint32_t)rom_func_addr, addr))
+            return E_PATCH_UNKNOWN_ERROR;
+
+        // trampoline setup (RAM, NU cache hack)
+        jump_vectors[i].ins_trampoline = 0xe51ff004; // LDR PC, [PC,#-4]
+        jump_vectors[i].new_func_addr = new_func_addr;
+        jump_vectors[i].rom_func_addr = (uint32_t)rom_func_addr;
+
+        _clean_d_cache();
+        _flush_caches();
+
+        // patch ROM -> jump to trampoline
+        if (jump_type == JUMP_BL)
+            instr = BL_INSTR((uint32_t)rom_func_addr, addr);
+        else
+            instr = B_INSTR((uint32_t)rom_func_addr, addr);
+
+        DryosDebugMsg(0, 15,
+                      "[***] Patch %x to %lx, %lx -> %lx",
+                      (uint32_t)rom_func_addr, MEM(rom_func_addr), instr);
+
+        struct patch p =
+            {
+                .addr = (uint8_t *)rom_func_addr,
+                .old_value = MEM(rom_func_addr),
+                .new_value = instr,
+                .size = 4,
+                .description = description,
+                .is_instruction = 1};
+
+        int ret = apply_patch(&p);
+        _sync_caches();
+        _flush_i_cache();
+        if (ret != E_PATCH_OK)
+            return ret;
+
+        return E_PATCH_OK;
+    }
+
+    return E_PATCH_UNKNOWN_ERROR;
+}
+
+#endif
 #endif // CONFIG_DIGIC_45

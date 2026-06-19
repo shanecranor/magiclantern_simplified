@@ -23,5 +23,15 @@ union function_hook_code
 
 int apply_patch(struct patch *patch);
 int _sync_locked_caches(int also_data);
+#define PATCH_HOOK_CALLER() (regs[13] - 4) /* regs[13] contains LR, not SP */
+#ifdef CONFIG_1300D
+/* use this patch on 1300D for hijacking function calls, to escape the 32MB relative jump limitations */
+int patch_instruction_jump(
+    uintptr_t rom_func_addr,
+    uintptr_t new_func_addr,
+    uint32_t jump_type,
+    const char *description);
+
+#endif
 
 #endif // _patch_cache_h_

@@ -27,10 +27,15 @@
 #include "dryos.h"
 
 #ifdef CONFIG_DIGIC_678X
-int get_task_info_by_id(int, int, void*);
-extern int _get_task_info_by_id(int, void*);
+int get_task_info_by_id(int, int, void *);
+extern int _get_task_info_by_id(int, void *);
 #else
-extern int get_task_info_by_id(int, int, void*);
+#ifdef CONFIG_1300D
+int get_task_info_by_id(int, void *);
+extern int _get_task_info_by_id(int, void *);
+#else
+extern int is_taskid_valid(int, int, void *);
+#endif
 #endif
 
 #ifdef CONFIG_DIGIC_678X
@@ -283,6 +288,27 @@ struct task_attr_str {
     struct context *context;// 0x30, 4
     uint32_t unknown_13;    // 0x34, 4
     char *name;             // 0x38, 4
+};
+SIZE_CHECK_STRUCT(task_attr_str, 0x3c);
+#elif defined(CONFIG_TASK_ATTR_STRUCT_V1300D)
+// For 1300D
+struct task_attr_str
+{
+    uint32_t state;          // 0x00, 4
+    uint32_t pri;            // 0x04, 4
+    uint32_t unknown_0b;     // 0x08, 4
+    uint32_t entry;          // 0x0c, 4
+    uint32_t args;           // 0x10, 4
+    uint32_t wait_id;        // 0x14, 4
+    uint32_t flags;          // 0x18, 4
+    uint32_t stack;          // 0x1c, 4
+    uint32_t size;           // 0x20, 4
+    uint32_t used;           // 0x24, 4
+    uint32_t cpu_requested;  // 0x28, 4
+    uint32_t cpu_assigned;   // 0x2c, 4
+    struct context *context; // 0x30, 4
+    char *name;              // 0x38, 4
+    uint32_t unknown_13;     // 0x34, 4
 };
 SIZE_CHECK_STRUCT(task_attr_str, 0x3c);
 #else

@@ -230,7 +230,11 @@ MENU_UPDATE_FUNC(tasks_print)
     int total_tasks = 0;
     for (task_id = 1; task_id <= (int)task_max; task_id++)
     {
+#ifdef CONFIG_1300D
+        r = get_task_info_by_id(task_id, &task_attr);
+#else
         r = get_task_info_by_id(1, task_id, &task_attr);
+#endif
         if (r == 0)
         {
             total_tasks++;

@@ -47,10 +47,15 @@ return "?";
 
     char *name = "?";
     struct task_attr_str task_attr = {0};
-
+#ifdef CONFIG_1300D
+    int r = get_task_info_by_id(id & 0xff, &task_attr);
+#else
     int r = get_task_info_by_id(1, id & 0xff, &task_attr);
-    if (r == 0) {
-        if (task_attr.name != NULL) {
+#endif
+    if (r == 0)
+    {
+        if (task_attr.name != NULL)
+        {
             name = task_attr.name;
         }
     }

@@ -1425,6 +1425,31 @@ PROP_HANDLER(PROP_LENS)
     lens_info.lens_extender = info[0xE];
     
     /* not all models support this feature */
+#ifdef CONFIG_1300D
+		if(len >= 0x14) //0x1C
+			{
+				lens_info.lens_version = 0;
+				lens_info.lens_capabilities = 0;
+
+				
+				/* not sure how big the lens serial is; exiftool shows 5 bytes in htmlDump */
+				uint32_t lens_serial_lo = 
+					 info[0x13] 	   |
+					(info[0x12] << 8)  |
+					(info[0x11] << 16) |
+					(info[0x10] << 24) ;
+//				81 67 92 7f
+//				00 19 d8 05
+				uint32_t lens_serial_hi = 
+					 info[0x9] 	   ;
+				lens_info.lens_serial = 
+					 (uint64_t) lens_serial_lo | 
+					((uint64_t) lens_serial_hi << 32);
+			}
+
+		
+#else
+
     if(len >= 0x1C)
     {
         lens_info.lens_version = (info[0x19] << 16) | (info[0x1A] << 8) | info[0x1B];
@@ -1442,6 +1467,7 @@ PROP_HANDLER(PROP_LENS)
              (uint64_t) lens_serial_lo | 
             ((uint64_t) lens_serial_hi << 32);
     }
+#endif	
     else
     {
         lens_info.lens_version = 0;

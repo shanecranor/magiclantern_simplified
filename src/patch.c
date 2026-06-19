@@ -14,7 +14,18 @@
 #if defined(CONFIG_MMU_REMAP) || defined(CONFIG_DIGIC_45) || defined(CONFIG_DIGIC_VI)
 // The first two classes can patch most things.  D6 we don't have a proven method
 // for rom, but we can still patch ram.
-
+#ifdef CONFIG_1300D
+typedef struct
+{
+    uint32_t ins_trampoline;
+    uint32_t new_func_addr;
+    uint32_t rom_func_addr;
+} jump_vector;
+extern int check_jump_range(uint32_t pc, uint32_t dest);
+#define PATCH_JUMP_SIZE (64 * sizeof(jump_vector))
+static uint8_t patch_jump_buffer[PATCH_JUMP_SIZE];
+static jump_vector *jump_vectors = (jump_vector *)patch_jump_buffer;
+#endif
 static char last_error[70];
 int num_patches = 0;
 
@@ -520,6 +531,14 @@ static void patch_simple_init()
 {
     menu_add("Debug", patch_menu, COUNT(patch_menu));
     patch_menu->children->parent_menu->no_name_lookup = 1;
+
+#ifdef CONFIG_1300D
+    memset(patch_jump_buffer, 0, sizeof(patch_jump_buffer));
+
+    jump_vectors = (jump_vector *)patch_jump_buffer;
+
+    qprint("[BOOT] 1300D jump vector initialized\n");
+#endif
 }
 
 INIT_FUNC("patch", patch_simple_init);
