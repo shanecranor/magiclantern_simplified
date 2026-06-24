@@ -281,9 +281,10 @@ NSTUB(0xFE10C490,  prop_register_slave)                     // called by"GUI_Reg
 // NSTUB(0xFE2B95BC,  RequestRPC)                           /* present on 7D.203, 7D_MASTER.203 */
 
 /** Recursive locks **/
-NSTUB(    0xBCB8,  AcquireRecursiveLock)
 NSTUB(    0xBBF8,  CreateRecursiveLock) 
-NSTUB(    0xBE28,  ReleaseRecursiveLock)
+NSTUB(0x000037e8, AcquireRecursiveLock)
+NSTUB(0x00003828, ReleaseRecursiveLock) 
+
 
 /** ResLock **/
 NSTUB(0xFE2A2668,  CreateResLockEntry)

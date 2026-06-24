@@ -466,7 +466,7 @@ int patch_hook_function(uintptr_t addr, uint32_t orig_instr,
         .is_instruction = 1
     };
     err = apply_patches(&patch, 1);
-    #endif
+#endif
     if (err)
     {
         /* something went wrong? */
