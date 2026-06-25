@@ -113,7 +113,7 @@ NSTUB(0xFE71C4D0,  SetCFnData)
 
 /** Camera interface? **/
 // TODO:
- NSTUB(0xC0220000,  camera_engine)
+NSTUB(0xC0220000,  camera_engine)
 
 /** MPU communication **/
 NSTUB(0xFE2993B4, _mpu_send);                               /* dwSize < TXBD_DATA_SIZE */
@@ -273,18 +273,19 @@ NSTUB(0xFE10C408,  prop_deliver)
 NSTUB(0xFE10C490,  prop_register_slave)                     // called by"GUI_RegisterPropertySlave"
 // NSTUB(    ???,  prop_unregister_slave)                   /* present on 7D.203 */
 
-/** RPC (for 7D) **/
-// NSTUB(0xFE2B8E18,  BulkInIPCTransfer)                    /* present on 7D.203 */
-// NSTUB(0xFE2B8D54,  BulkOutIPCTransfer)                   /* present on 7D.203 */
-// NSTUB(0xFE2B8F8C,  QuickOutIPCTransfer)                  /* present on 7D.203 */
-// NSTUB(0xFE2B950C,  RegisterRPCHandler)                   /* present on 7D.203, 7D_MASTER.203 */
-// NSTUB(0xFE2B95BC,  RequestRPC)                           /* present on 7D.203, 7D_MASTER.203 */
-
 /** Recursive locks **/
-NSTUB(    0xBBF8,  CreateRecursiveLock) 
-NSTUB(0x000037e8, AcquireRecursiveLock)
-NSTUB(0x00003828, ReleaseRecursiveLock) 
+//NSTUB(0xf82bb240,  CreateRecursiveLock)   //0xBBF8,  CreateRecursiveLock) 
+NSTUB(0xfe405f58, AcquireRecursiveLock)  //
+NSTUB(0xfe2851e8, ReleaseRecursiveLock) //0x00003828, 
+NSTUB(0x0000BBF8, CreateRecursiveLock) //0xBBF8,  CreateRecursiveLock) 
+//NSTUB(0xfe405f58, AcquireRecursiveLock)   //
+//NSTUB(0x3828, ReleaseRecursiveLock) //0x00003828, 
 
+//NSTUB(0x000037e8, AcquireRecursiveLock)
+//NSTUB(0x00003828, ReleaseRecursiveLock)
+
+//NSTUB(    0xBCB8,  AcquireRecursiveLock)
+//NSTUB(    0xBE28,  ReleaseRecursiveLock)
 
 /** ResLock **/
 NSTUB(0xFE2A2668,  CreateResLockEntry)
