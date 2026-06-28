@@ -274,18 +274,9 @@ NSTUB(0xFE10C490,  prop_register_slave)                     // called by"GUI_Reg
 // NSTUB(    ???,  prop_unregister_slave)                   /* present on 7D.203 */
 
 /** Recursive locks **/
-//NSTUB(0xf82bb240,  CreateRecursiveLock)   //0xBBF8,  CreateRecursiveLock) 
-NSTUB(0xfe405f58, AcquireRecursiveLock)  //
-NSTUB(0xfe2851e8, ReleaseRecursiveLock) //0x00003828, 
-NSTUB(0x0000BBF8, CreateRecursiveLock) //0xBBF8,  CreateRecursiveLock) 
-//NSTUB(0xfe405f58, AcquireRecursiveLock)   //
-//NSTUB(0x3828, ReleaseRecursiveLock) //0x00003828, 
-
-//NSTUB(0x000037e8, AcquireRecursiveLock)
-//NSTUB(0x00003828, ReleaseRecursiveLock)
-
-//NSTUB(    0xBCB8,  AcquireRecursiveLock)
-//NSTUB(    0xBE28,  ReleaseRecursiveLock)
+NSTUB(0xFE2C26AC,  CreateRecursiveLock)
+NSTUB(    0xBCB8,  AcquireRecursiveLock)
+NSTUB(    0xBE28,  ReleaseRecursiveLock)
 
 /** ResLock **/
 NSTUB(0xFE2A2668,  CreateResLockEntry)

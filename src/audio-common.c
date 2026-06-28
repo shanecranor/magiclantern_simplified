@@ -1060,8 +1060,10 @@ enable_recording(int mode)
             // Movie recording started
             #if defined(CONFIG_600D) || defined(CONFIG_7D)
             audio_configure(1);
-            #else
+            #elif !defined(CONFIG_1300D)
             give_semaphore( gain.sem );
+            #else
+            /* Audio controls are not enabled on this early port. */
             #endif
             break;
         case 1:
