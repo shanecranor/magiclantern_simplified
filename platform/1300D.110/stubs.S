@@ -274,7 +274,7 @@ NSTUB(0xFE10C490,  prop_register_slave)                     // called by"GUI_Reg
 // NSTUB(    ???,  prop_unregister_slave)                   /* present on 7D.203 */
 
 /** Recursive locks **/
-NSTUB(0xFE2C26AC,  CreateRecursiveLock)
+NSTUB(    0xBBF8,  CreateRecursiveLock)
 NSTUB(    0xBCB8,  AcquireRecursiveLock)
 NSTUB(    0xBE28,  ReleaseRecursiveLock)
 
